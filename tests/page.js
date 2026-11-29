@@ -13,6 +13,7 @@ export const TOKEN = 'github_pat_test';
 export const APP = 'app';
 export const TOOLS = 'tools';
 export const EDIT = 'I edit an entry';
+export const NO_NETWORK = 'Writer has no network';
 /** Mermaid keys of nodes the org's docs give. */
 export const KEY = { developer: 'g_developer', edit: 'w_edit', writer: 'g_writer' };
 
@@ -21,22 +22,25 @@ export const SYNC = `# 0001 Sync
 
 ## Requirements
 
-- 0001.1
-    - Given Writer has no network
-        - When ${EDIT}
-            - Then it is saved locally
-- 0001.2
-    - Given Writer has no network, and a full disk
-        - When ${EDIT}
-            - Then the app warns
+1. Saves offline
+   1. GIVEN ${NO_NETWORK}
+      1. WHEN ${EDIT}
+         1. THEN it is saved locally
+2. Warns on a full disk
+   1. GIVEN ${NO_NETWORK}
+   2. GIVEN a full disk
+      1. WHEN ${EDIT}
+         1. THEN the app warns
 `;
 
 export const CHECK = `# 0002 Check
 
-- 0002.1
-    - Given Developer has a repo
-        - When they run fitness
-            - Then it passes
+## Requirements
+
+1. Passes a repo
+   1. GIVEN Developer has a repo
+      1. WHEN they run fitness
+         1. THEN it passes
 `;
 
 /** The org: app and tools have docs, empty has none, old is archived. */
@@ -141,8 +145,8 @@ export function press(page, key, name) {
  */
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-// The same doc as SYNC in Biome 2.6's layout: front matter, two-space nesting
-// and a Measurement whose lone `-` is not an acceptance. Its IDs sit on lines 19 and 23.
+// The same doc as SYNC with front matter and a Measurement whose numbered
+// list is no acceptance. Its acceptances sit on lines 19 and 23.
 export const NESTED = `---
 title: Sync notes
 ---
@@ -153,7 +157,7 @@ title: Sync notes
 
 things saved
 
--
+1. not an acceptance
 
 things edited
 
@@ -161,12 +165,13 @@ Source: \`src/sync.js:7\`
 
 ## Requirements
 
-- 0001.1
-  - Given Writer has no network
-    - When ${EDIT}
-      - Then it is saved locally
-- 0001.2
-  - Given Writer has no network, and a full disk
-    - When ${EDIT}
-      - Then the app warns
+1. Saves offline
+   1. GIVEN ${NO_NETWORK}
+      1. WHEN ${EDIT}
+         1. THEN it is saved locally
+2. Warns on a full disk
+   1. GIVEN ${NO_NETWORK}
+   2. GIVEN a full disk
+      1. WHEN ${EDIT}
+         1. THEN the app warns
 `;

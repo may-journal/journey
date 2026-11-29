@@ -1,8 +1,23 @@
 import { expect, test, vi } from 'vitest';
 import { LINKS } from '../src/page.js';
 import { ORG_REPOS, repoDocs } from './github.js';
-import { APP, CHECK, EDIT, KEY, nodeOf, ORG, openPage, press, selectedNodes, settle, slide, tap } from './page.js';
+import {
+  APP,
+  CHECK,
+  EDIT,
+  KEY,
+  NO_NETWORK,
+  nodeOf,
+  ORG,
+  openPage,
+  press,
+  selectedNodes,
+  settle,
+  slide,
+  tap,
+} from './page.js';
 
+const [G, W, T] = ['Given', 'When', 'Then'];
 const FIRST = `${ORG_REPOS}1`;
 
 const drawn = (page, key) => vi.waitFor(() => expect(nodeOf(page, key)).not.toBeNull());
@@ -28,12 +43,7 @@ test('0004.1 tapping a node lists its acceptances, each with a doc link and a te
     ],
   ]);
   expect([...items(page)[1].querySelectorAll('dt, dd')].map((e) => e.textContent)).toEqual([
-    'Given',
-    'Writer has no network, and a full disk',
-    'When',
-    EDIT,
-    'Then',
-    'the app warns',
+    ...[G, NO_NETWORK, G, 'a full disk', W, EDIT, T, 'the app warns'],
   ]);
   tap(page, KEY.edit);
   expect(selectedNodes(page)).toEqual([nodeOf(page, KEY.edit)]);

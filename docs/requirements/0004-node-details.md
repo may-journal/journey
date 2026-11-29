@@ -20,6 +20,7 @@ node taps
          1. THEN it lists that node's acceptances
          2. THEN each acceptance has a doc link
          3. THEN each acceptance has a test link
+         4. THEN each of its steps shows on its own line
 2. Keyboard
    1. GIVEN Viewer focuses a node with the keyboard
       1. WHEN they press Enter or Space

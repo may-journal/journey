@@ -1,25 +1,24 @@
 import { expect, test } from 'vitest';
-import { flatten, KINDS, keyTerm, parseDoc, splitClause, termsOf } from '../src/journey.js';
-import { EDIT, NESTED, SYNC } from './page.js';
+import { flatten, KINDS, keyTerm, parseDoc, plain, termsOf } from '../src/journey.js';
+import { EDIT, NESTED, NO_NETWORK, SYNC } from './page.js';
 
 const [GIVEN, WHEN, THEN] = KINDS;
 const SECOND = '0001.2';
 
-test('0002.1 each acceptance keeps its ID, line texts and clause texts at either indent', () => {
-  const doc = parseDoc(`${SYNC}- 0001.3\r\n- not an acceptance\n# 0009 Second heading\n`);
+test('0002.1 each acceptance keeps its ID, name and steps, and a Removed item is no acceptance', () => {
+  const doc = parseDoc(`${SYNC}3. Removed in 2026.11.26.0400: moved to another doc\n4. Third\n# 0009 Second heading\n`);
   expect(doc.id).toBe('0001');
   expect(doc.name).toBe('Sync');
-  expect(doc.acceptances.map((a) => a.id)).toEqual(['0001.1', SECOND, '0001.3']);
+  expect(doc.acceptances.map((a) => a.id)).toEqual(['0001.1', SECOND, '0001.4']);
+  expect(doc.removed).toEqual([{ id: '0001.3', line: 14, reason: 'moved to another doc', since: '2026.11.26.0400' }]);
   expect(doc.acceptances[1]).toEqual({
-    givens: ['Writer has no network, and a full disk'],
+    givens: [NO_NETWORK, 'a full disk'],
     id: SECOND,
     line: 9,
+    name: 'Warns on a full disk',
     thens: ['the app warns'],
     whens: [EDIT],
   });
-  const nested = parseDoc(NESTED);
-  const unlined = (a) => ({ ...a, line: 0 });
-  expect(nested.acceptances.map(unlined)).toEqual(doc.acceptances.slice(0, 2).map(unlined));
 });
 
 test('0002.5 front matter adds no acceptance and a doc with no heading is named by its path', () => {
@@ -28,18 +27,21 @@ test('0002.5 front matter adds no acceptance and a doc with no heading is named 
     ['0001.1', 19],
     [SECOND, 23],
   ]);
-  expect(parseDoc('- Given Writer before any acceptance\n')).toEqual({
+  expect(parseDoc('## Requirements\n1. Before any heading\n')).toEqual({
     acceptances: [],
     id: null,
     name: null,
+    removed: [],
   });
-  const bare = { ...parseDoc('- 0001.1\n'), path: 'docs/requirements/README.md', url: 'u' };
+  const path = 'docs/requirements/0004-bare.md';
+  const bare = { ...parseDoc('## Requirements\n1. Bare\n', path), path, url: 'u' };
+  expect(bare.acceptances.map((a) => a.id)).toEqual(['0004.1']);
   expect(flatten([{ docs: [bare], repo: 'x' }])[0].doc).toBe(bare.path);
 });
 
-test('0002.2 compound clauses split on commas and "and", and code spans drop out', () => {
-  expect(splitClause('Writer has `a, b` and   a disk, Band member')).toEqual(['Writer has', 'a disk', 'Band member']);
-  expect(splitClause('`only code`')).toEqual([]);
+test('0002.2 a step drops its code spans and extra spaces', () => {
+  expect(plain('Writer has `a, b`   and a disk')).toBe('Writer has and a disk');
+  expect(plain('`only code`')).toBe('');
 });
 
 test('0002.3 Given and Then keep the first word left after filler words and pronouns', () => {
@@ -52,7 +54,7 @@ test('0002.3 Given and Then keep the first word left after filler words and pron
   expect(keyTerm('it won’t sync', THEN)).toBe('not-sync');
   expect(keyTerm("they can't sign in", THEN)).toBe('not-sign');
   expect(keyTerm("you're signed in", GIVEN)).toBe('signed');
-  expect(termsOf(['Writer has no network, and a writer', 'it'], GIVEN)).toEqual(['writer']);
+  expect(termsOf([NO_NETWORK, 'a writer', 'it'], GIVEN)).toEqual(['writer']);
 });
 
 test('0002.4 When keeps its action verb past a leading "the noun"', () => {

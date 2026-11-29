@@ -8,10 +8,12 @@ const FIRST = `${ORG_REPOS}1`;
 const CLOCK_KEY = 'g_clock';
 const CLOCK = `# 0003 Clock
 
-- 0003.1
-    - Given Clock reads noon
-        - When the alarm rings
-            - Then it stops
+## Requirements
+
+1. Stops the alarm
+   1. GIVEN Clock reads noon
+      1. WHEN the alarm rings
+         1. THEN it stops
 `;
 
 const choose = (page, group) => {

@@ -5,16 +5,16 @@ import { drawnNodes, fakeMermaid, KEY, openPage, slide } from './page.js';
 
 const RUN = 'they run fitness';
 
-const clauses = (given, when, then) => ({
-  givens: [given],
+const steps = (givens, when, then) => ({
+  givens: [givens].flat(),
   thens: [then],
   whens: [when],
 });
 
 const SAMPLE = [
-  clauses('Developer has a repo', RUN, 'it passes'),
-  clauses('Developer has a repo, and an agent', RUN, 'it fails'),
-  clauses('Guest has a pass-code', RUN, 'it passes'),
+  steps('Developer has a repo', RUN, 'it passes'),
+  steps(['Developer has a repo', 'an agent'], RUN, 'it fails'),
+  steps('Guest has a pass-code', RUN, 'it passes'),
 ];
 
 test('0003.1 each key term is one node, and edges run from condition to action to result, weighted by acceptance count', () => {
@@ -34,7 +34,7 @@ test('0003.1 each key term is one node, and edges run from condition to action t
     'w_run>t_fails=1',
     'g_guest>w_run=1',
   ]);
-  const odd = buildGraph([clauses('Pass-code holder', 'the build', 'it')]);
+  const odd = buildGraph([steps('Pass-code holder', 'the build', 'it')]);
   expect([...odd.nodes.keys()]).toEqual(['g_pass_code', 'w_build']);
   expect([...odd.edges.keys()]).toEqual(['g_pass_code>w_build']);
 });
