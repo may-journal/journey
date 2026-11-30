@@ -46,3 +46,9 @@ steps in the fetched docs
          1. THEN front matter adds no acceptance
          2. THEN no heading means its path
          3. THEN a numbered list outside Requirements adds no acceptance
+6. Plural term joins its singular
+   1. GIVEN Viewer has docs that write one term in the singular
+   2. GIVEN the same term written in the plural
+      1. WHEN the page builds the graph
+         1. THEN the plural joins its singular as one node
+         2. THEN a plural seen alone stays as written
