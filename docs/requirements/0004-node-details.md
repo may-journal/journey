@@ -29,8 +29,9 @@ node taps
 3. Refresh
    1. GIVEN Viewer has the graph open
       1. WHEN they choose Refresh
-         1. THEN every repo is fetched again
-         2. THEN the graph is rebuilt from the new docs
+         1. THEN every repo's docs are fetched again
+         2. THEN every repo's test runs are fetched again
+         3. THEN the graph is rebuilt from them
 4. Refresh during a load
    1. GIVEN Viewer chooses Refresh during a load
       1. WHEN both loads finish
