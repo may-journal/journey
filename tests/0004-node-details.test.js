@@ -90,7 +90,7 @@ describe('0004 Node Details', () => {
     page.ui.refresh.click();
     await drawn(page, KEY.writer);
     release();
-    await vi.waitFor(() => expect(page.github.calls).toHaveLength(12));
+    await vi.waitFor(() => expect(page.github.calls).toHaveLength(16));
     await settle();
     expect(page.mermaid.texts).toHaveLength(1);
 
