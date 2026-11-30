@@ -5,8 +5,11 @@ export const ORG = 'may-journal';
 export const API = 'https://api.github.com';
 
 const HEADING = /^#\s+(\d{4})\s+(.+?)\s*$/;
-const ACCEPTANCE = /^\s*-\s+(\d{4}\.\d+)\s*$/;
-const CLAUSE = /^\s*-\s+(Given|When|Then)\s+(.+?)\s*$/;
+const SECTION = /^##\s+(.+?)\s*$/;
+const ITEM = /^(\s*)(\d+)\.\s+(.+?)\s*$/;
+const STEP = /^(GIVEN|WHEN|THEN)\s+(.+)$/;
+const REMOVED = /^Removed in (\d{4}\.\d{2}\.\d{2}\.\d{4}): (.+)$/;
+const PATH_ID = /(?:^|\/)(\d{4})-[^/]*$/;
 
 export const KINDS = ['given', 'when', 'then'];
 const [GIVEN, WHEN, THEN] = KINDS;
@@ -15,39 +18,56 @@ const [GIVEN, WHEN, THEN] = KINDS;
 export const ERROR = { HTTP: 'http', RATE: 'rate', TOKEN: 'token' };
 
 /**
- * Parses one requirement doc into its ID, name and acceptances.
+ * Parses one requirement doc into its ID, name, acceptances and removed items.
+ * An acceptance is a top-level numbered item under "## Requirements", and the
+ * doc number plus its item number make its ID.
  */
-export function parseDoc(markdown) {
-  const doc = { acceptances: [], id: null, name: null };
+export function parseDoc(markdown, path = '') {
+  const doc = { acceptances: [], id: path.match(PATH_ID)?.[1] ?? null, name: null, removed: [] };
   let current = null;
+  let inRequirements = false;
   markdown.split(/\r?\n/).forEach((line, index) => {
-    const heading = !doc.id && line.match(HEADING);
+    const heading = !doc.name && line.match(HEADING);
     if (heading) {
       doc.id = heading[1];
       doc.name = heading[2];
       return;
     }
-    const acceptance = line.match(ACCEPTANCE);
-    if (acceptance) {
-      current = { givens: [], id: acceptance[1], line: index + 1, thens: [], whens: [] };
+    const section = line.match(SECTION);
+    if (section) {
+      inRequirements = section[1] === 'Requirements';
+      current = null;
+      return;
+    }
+    const item = inRequirements && doc.id && line.match(ITEM);
+    if (!item) return;
+    const [, indent, number, text] = item;
+    if (!indent) {
+      const id = `${doc.id}.${number}`;
+      const removed = text.match(REMOVED);
+      current = null;
+      if (removed) {
+        doc.removed.push({ id, line: index + 1, reason: removed[2], since: removed[1] });
+        return;
+      }
+      current = { givens: [], id, line: index + 1, name: text, thens: [], whens: [] };
       doc.acceptances.push(current);
       return;
     }
-    const clause = current && line.match(CLAUSE);
-    if (clause) current[`${clause[1].toLowerCase()}s`].push(clause[2]);
+    const step = current && text.match(STEP);
+    if (step) current[`${step[1].toLowerCase()}s`].push(step[2]);
   });
   return doc;
 }
 
 /**
- * Splits a compound clause on commas and "and", dropping code spans.
+ * Drops code spans and extra spaces from one step.
  */
-export function splitClause(text) {
+export function plain(text) {
   return text
     .replace(/`[^`]*`/g, ' ')
-    .split(/,|\band\b/i)
-    .map((part) => part.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 const DETERMINERS = new Set(
@@ -94,15 +114,13 @@ export function keyTerm(part, kind) {
 }
 
 /**
- * Key terms of every part of every clause of one kind, without repeats.
+ * Key terms of every step of one kind, without repeats.
  */
-export function termsOf(clauses, kind) {
+export function termsOf(steps, kind) {
   const terms = new Set();
-  for (const clause of clauses) {
-    for (const part of splitClause(clause)) {
-      const term = keyTerm(part, kind);
-      if (term) terms.add(term);
-    }
+  for (const step of steps) {
+    const term = keyTerm(plain(step), kind);
+    if (term) terms.add(term);
   }
   return [...terms];
 }
@@ -279,7 +297,7 @@ export async function fetchJourney({ get, limit }) {
       const docs = await Promise.all(
         files.map(async (file) => {
           const body = await limited(file.url);
-          return { path: file.path, url: file.html_url, ...parseDoc(decodeBase64(body.content)) };
+          return { path: file.path, url: file.html_url, ...parseDoc(decodeBase64(body.content), file.path) };
         })
       );
       return { docs, repo: repo.name };
@@ -314,7 +332,7 @@ export function flatten(results) {
       for (const acceptance of doc.acceptances) {
         out.push({
           ...acceptance,
-          doc: doc.id ? `${doc.id} ${doc.name}` : doc.path,
+          doc: doc.id && doc.name ? `${doc.id} ${doc.name}` : doc.path,
           repo: result.repo,
           test: testSearch(result.repo, acceptance.id),
           url: `${doc.url}?plain=1#L${acceptance.line}`,

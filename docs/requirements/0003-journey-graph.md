@@ -15,7 +15,7 @@ acceptances in the fetched docs
 ## Requirements
 
 1. Builds the graph
-   1. GIVEN Viewer has acceptances sharing key terms
+   1. GIVEN Viewer has acceptances whose steps share key terms
       1. WHEN the page builds the graph
          1. THEN each term is one node
          2. THEN edges run from condition to action to result

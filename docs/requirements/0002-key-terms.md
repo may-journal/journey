@@ -6,26 +6,28 @@ I can see which actors, actions and outcomes repos share, since each clause shri
 
 ## Measurement
 
-clause parts that give a key term
+steps that give a key term
 
 -
 
-clause parts in the fetched docs
+steps in the fetched docs
 
 ## Requirements
 
 1. Reads a doc
-   1. GIVEN Viewer has a requirement doc nested four or two spaces deep
-   2. GIVEN with front matter
+   1. GIVEN Viewer has a numbered requirement doc
+   2. GIVEN a Removed item among its acceptances
       1. WHEN the page reads it
-         1. THEN each acceptance keeps its ID
-         2. THEN line texts
-         3. THEN clause texts
-2. Splits a clause
-   1. GIVEN Viewer has a clause joined by commas or "and"
-      1. WHEN the page splits it
-         1. THEN each part stands alone
-         2. THEN code spans drop out
+         1. THEN each acceptance ID joins the doc number to the item number with a dot
+         2. THEN each acceptance keeps its name
+         3. THEN its steps stay with it
+         4. THEN a Removed item adds no acceptance
+2. Cleans a step
+   1. GIVEN Viewer has a step with a code span
+   2. GIVEN a step with extra spaces
+      1. WHEN the page cleans it
+         1. THEN code spans drop out
+         2. THEN extra spaces collapse
 3. Key term of a condition or result
    1. GIVEN Viewer has a condition or result clause
       1. WHEN the page reduces it
@@ -43,3 +45,4 @@ clause parts in the fetched docs
       1. WHEN the page reads it
          1. THEN front matter adds no acceptance
          2. THEN no heading means its path
+         3. THEN a numbered list outside Requirements adds no acceptance
