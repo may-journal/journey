@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { flatten, KINDS, keyTerm, parseDoc, plain, termsOf } from '../src/journey.js';
+import { buildGraph, flatten, foldPlurals, KINDS, keyTerm, parseDoc, plain, termsOf } from '../src/journey.js';
 import { EDIT, NESTED, NO_NETWORK, SYNC } from './page.js';
 
 const [GIVEN, WHEN, THEN] = KINDS;
@@ -64,5 +64,30 @@ describe('0002 Key Terms', () => {
     expect(keyTerm('the page reads it', WHEN)).toBe('reads');
     expect(keyTerm(EDIT, WHEN)).toBe('edit');
     expect(keyTerm('the build', WHEN)).toBe('build');
+  });
+
+  test('0002.6 a plural term joins its singular when both are seen, and stays as written alone', () => {
+    const one = (givens, then) => ({ givens, thens: [then], whens: [EDIT] });
+    const graph = buildGraph([
+      one(['Writer', 'a box'], 'it syncs'),
+      one(['Writers', 'boxes', 'a writer'], 'it is saved'),
+      one(['Entries', 'guests'], 'it is not saved'),
+      one(['Entry'], 'it syncs'),
+    ]);
+    const counts = Object.fromEntries([...graph.nodes.values()].map((n) => [n.key, n.acceptances]));
+    expect(counts).toEqual({
+      g_box: [0, 1],
+      g_entry: [2, 3],
+      g_guests: [2],
+      g_writer: [0, 1],
+      t_not_saved: [2],
+      t_saved: [1],
+      t_syncs: [0, 3],
+      w_edit: [0, 1, 2, 3],
+    });
+    expect(graph.edges.get('g_writer>w_edit').weight).toBe(2);
+    const root = 'prince';
+    const chain = [...foldPlurals([root, 'princes', 'princess']).values()];
+    expect(chain).toEqual([root, root]);
   });
 });
